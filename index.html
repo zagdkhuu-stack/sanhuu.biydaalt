@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Даатгалын компани болон тэтгэврийн сан — БНХАУ</title>
+<style>
+  :root{
+    --bg:#ffffff; --ink:#12324f; --muted:#5b7186; --line:#d3e5f5;
+    --accent:#2b8fd6; --accent2:#0f5c99; --soft:#eaf4fc; --card:#ffffff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);
+    background:radial-gradient(circle at 85% 10%,#dff0fd 0%,transparent 45%),radial-gradient(circle at 10% 95%,#e6f3fd 0%,transparent 40%),#f7fbff}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .deck{position:relative;width:1280px;height:720px;flex:none;transform-origin:center center}
+  .slide{
+    position:absolute;inset:0;padding:56px 80px 50px;display:flex;flex-direction:column;overflow:hidden;
+    opacity:0;visibility:hidden;transform:translateX(80px) scale(.97);
+    transition:opacity .6s ease,transform .7s cubic-bezier(.22,.8,.25,1),visibility 0s linear .7s;
+  }
+  .slide.past{transform:translateX(-80px) scale(.97)}
+  .slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .6s ease,transform .7s cubic-bezier(.22,.8,.25,1),visibility 0s}
+  .slide.active > *{animation:rise .7s cubic-bezier(.22,.8,.25,1) both}
+  .slide.active > *:nth-child(2){animation-delay:.08s}
+  .slide.active > *:nth-child(3){animation-delay:.16s}
+  .slide.active > *:nth-child(4){animation-delay:.24s}
+  .slide.active > *:nth-child(5){animation-delay:.32s}
+  .slide.active > *:nth-child(n+6){animation-delay:.4s}
+  .slide.active .b{animation:grow 1s cubic-bezier(.22,.8,.25,1) .3s both;transform-origin:bottom}
+  .slide.active .f{animation:growx 1s cubic-bezier(.22,.8,.25,1) .4s both;transform-origin:left}
+  .slide.active .ring{animation:ring 1.4s cubic-bezier(.22,.8,.25,1) .3s both}
+  @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  @keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes ring{from{stroke-dashoffset:440}}
+  .slide::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:linear-gradient(var(--accent),#7cc4f5)}
+
+  .num{position:absolute;right:40px;bottom:22px;font-size:15px;color:var(--muted)}
+  .kicker{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:8px}
+  h2{font-size:40px;line-height:1.15;font-weight:700;margin-bottom:24px;color:var(--ink)}
+  h3{font-size:22px;color:var(--accent2);margin-bottom:12px}
+  p,li{font-size:22px;line-height:1.5}
+  ul{list-style:none}
+  ul li{position:relative;padding-left:28px;margin-bottom:10px}
+  ul li::before{content:"";position:absolute;left:4px;top:.62em;width:10px;height:10px;background:var(--accent);border-radius:2px}
+  b{color:var(--accent2)}
+  .src{margin-top:auto;font-size:15px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+  .note{font-size:17px;color:var(--muted);line-height:1.45}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:36px;min-height:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 28px;box-shadow:0 6px 20px rgba(15,92,153,.06)}
+  .ico{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ibox{width:58px;height:58px;border-radius:16px;background:var(--soft);color:var(--accent2);display:flex;align-items:center;justify-content:center;flex:none}
+
+  /* Title */
+  .title{background:linear-gradient(135deg,#0f5c99 0%,#2b8fd6 60%,#7cc4f5 100%);color:#fff;justify-content:center;border-radius:18px;padding-bottom:150px}
+  .title::before{background:#fff}
+  .title::after{content:"";position:absolute;right:-140px;top:-140px;width:520px;height:520px;border-radius:50%;background:rgba(255,255,255,.12)}
+  .title h1{font-size:52px;line-height:1.15;max-width:900px;margin-bottom:14px;position:relative;z-index:1}
+  .title .sub{font-size:27px;color:#d8efff;margin-bottom:36px}
+  .meta{display:grid;grid-template-columns:220px 1fr;row-gap:8px;font-size:20px;max-width:700px;position:relative;z-index:1}
+  .meta span:nth-child(odd){color:#cfe8fb}
+  .title .num{color:#cfe8fb;z-index:2}
+  .skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:210px;z-index:0;animation:none !important}
+  .shield{position:absolute;right:110px;top:120px;width:200px;height:200px;z-index:1;opacity:.95}
+
+  /* Goal */
+  .goal{background:var(--accent2);color:#fff;border-radius:14px;padding:24px 30px;font-size:23px;line-height:1.45;margin-bottom:26px}
+  .goal b{color:#bfe3ff}
+  .tasks{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .task{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px;font-size:19px;line-height:1.4;display:flex;flex-direction:column;gap:14px}
+  .task .ibox{border-radius:50%}
+  .task i{font-style:normal;font-size:14px;font-weight:700;color:var(--accent);letter-spacing:.1em}
+
+  /* Types */
+  .def{background:var(--soft);border-left:6px solid var(--accent2);padding:16px 24px;border-radius:8px;font-size:21px;line-height:1.45;margin-bottom:24px}
+  .types{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .type{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--accent);border-radius:14px;padding:22px}
+  .type .ibox{margin-bottom:14px}
+  .type h3{font-size:22px;margin-bottom:6px}
+  .type p{font-size:18px;color:var(--muted);line-height:1.45}
+
+  /* Companies */
+  .reg{display:flex;align-items:center;gap:18px;background:var(--accent2);color:#fff;border-radius:14px;padding:18px 24px;margin-bottom:20px}
+  .reg .ibox{background:rgba(255,255,255,.15);color:#fff}
+  .reg small{display:block;font-size:15px;color:#cfe8fb;letter-spacing:.1em;text-transform:uppercase}
+  .reg span{font-size:22px}
+  .reg b{color:#fff}
+  .cos{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+  .co{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+  .co .badge{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center}
+  .co div:last-child{font-size:19px;font-weight:600}
+  .prods{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .prods span.l{font-size:19px;font-weight:600;margin-right:6px}
+  .chip{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-size:18px;color:var(--accent2)}
+
+  /* Chart */
+  .chart{display:flex;align-items:flex-end;gap:30px;height:330px;padding:0 10px;border-bottom:2px solid var(--ink)}
+  .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .bar .v{font-size:19px;font-weight:700;margin-bottom:8px}
+  .bar .b{width:100%;background:var(--accent2);border-radius:6px 6px 0 0}
+  .bar.last .b{background:var(--accent)}
+  .years{display:flex;gap:30px;padding:10px 10px 0}
+  .years div{flex:1;text-align:center;font-size:18px;color:var(--muted)}
+  .big{font-size:64px;font-weight:800;color:var(--accent);line-height:1}
+
+  /* Table */
+  table{width:100%;border-collapse:collapse;font-size:21px}
+  th,td{padding:13px 18px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:var(--accent2);color:#fff;font-weight:600}
+  td.r,th.r{text-align:right;white-space:nowrap}
+  tr:nth-child(even) td{background:var(--soft)}
+  .vbars{display:flex;gap:40px;align-items:flex-end;height:170px;justify-content:center;border-bottom:2px solid var(--ink);margin:6px 0 8px}
+  .vb{width:90px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .vb .v{font-weight:700;font-size:20px;margin-bottom:6px}
+  .vb .b{width:100%;border-radius:6px 6px 0 0}
+  .vlab{display:flex;gap:40px;justify-content:center}
+  .vlab div{width:90px;text-align:center;font-size:17px;color:var(--muted)}
+  .formula{font-size:17px;color:var(--muted);margin-top:4px}
+
+  /* Pillars */
+  .pwrap{display:grid;grid-template-columns:3fr 1.05fr;gap:24px;margin-bottom:18px}
+  .roof{background:var(--accent2);color:#fff;text-align:center;font-weight:700;font-size:20px;padding:12px;border-radius:12px 12px 0 0;clip-path:polygon(4% 0,96% 0,100% 100%,0 100%)}
+  .pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:16px 0}
+  .pillar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .pillar .n{font-size:36px;font-weight:800;color:var(--accent);line-height:1;margin-bottom:8px}
+  .pillar h3{font-size:21px;margin-bottom:8px}
+  .pillar p{font-size:17px;line-height:1.45;color:var(--muted)}
+  .base{height:14px;background:var(--accent2);border-radius:0 0 8px 8px}
+  .nssf{background:var(--soft);border:2px dashed var(--accent);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
+  .nssf h3{margin:0}
+  .nssf p{font-size:17px;line-height:1.45}
+  .warn{background:#fff;border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:8px;padding:12px 20px;font-size:18px;line-height:1.45}
+
+  /* Stats */
+  .stat{margin-bottom:14px}
+  .stat .k{font-size:36px;font-weight:800;color:var(--accent2);line-height:1.1}
+  .stat .d{font-size:18px;color:var(--muted)}
+
+  /* Ageing */
+  .age{display:grid;grid-template-columns:270px 1fr;gap:34px;align-items:center;margin-bottom:22px}
+  .donut{position:relative;width:250px;height:250px}
+  .donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .donut .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .donut .c b{font-size:48px;color:var(--accent2);line-height:1}
+  .donut .c span{font-size:15px;color:var(--muted);text-align:center;margin-top:4px}
+  .agestats{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .agestats .card{padding:20px 24px}
+  .agestats .k{font-size:40px;font-weight:800;color:var(--accent);line-height:1.1}
+  .agestats .d{font-size:17px;color:var(--muted);margin-top:4px}
+  .tl{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding-top:22px}
+  .tl::before{content:"";position:absolute;left:8%;right:8%;top:30px;height:4px;background:linear-gradient(90deg,var(--accent2),#7cc4f5);border-radius:2px}
+  .tl div{text-align:center;position:relative}
+  .tl div::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--accent2);margin:-2px auto 10px;position:relative}
+  .tl b{display:block;font-size:20px}
+  .tl span{font-size:16px;color:var(--muted)}
+
+  /* Conclusion */
+  .concl{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+  .concl .card{display:flex;gap:18px;align-items:flex-start;padding:20px 22px}
+  .concl p{font-size:19px;line-height:1.45}
+  .limit{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px 22px;font-size:18px;line-height:1.45}
+  ol.refs{padding-left:28px}
+  ol.refs li{font-size:20px;margin-bottom:12px;line-height:1.4}
+  .thanks{margin-top:auto;font-size:34px;font-weight:700;color:var(--accent);text-align:center}
+
+  .task{min-height:270px;font-size:22px;padding:28px 24px}.task .ibox,.type .ibox{width:70px;height:70px}.task .ico,.type .ico{width:36px;height:36px}
+  .type{padding:30px 28px;min-height:250px}.type h3{font-size:24px}.type p{font-size:20px}.def{margin-bottom:30px;padding:22px 28px;font-size:23px}
+  .co{padding:28px 18px}.co .badge{width:86px;height:86px;font-size:22px;margin-bottom:14px}.co div:last-child{font-size:21px}.cos{margin-bottom:30px}.reg{margin-bottom:26px;padding:22px 28px}
+  .concl .card{padding:28px 26px;min-height:140px}.concl p{font-size:21px}.concl{gap:22px;margin-bottom:24px}
+  /* Controls */
+  .ctrl{position:fixed;bottom:14px;right:16px;display:flex;gap:8px;z-index:10;opacity:0;transition:opacity .3s}
+  .ctrl:hover,body.mouse .ctrl{opacity:1}
+  :fullscreen .ctrl{display:none}
+  .ctrl button{background:#fff;color:var(--accent2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(15,92,153,.12)}
+  .progress{position:fixed;left:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--accent2),#7cc4f5);transition:width .6s ease;z-index:9}
+  .hint{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(247,251,255,.92);z-index:20;cursor:pointer;transition:opacity .4s}
+  .hint div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px 40px;text-align:center;box-shadow:0 20px 50px rgba(15,92,153,.15)}
+  .hint b{display:block;font-size:26px;margin-bottom:8px}
+  .hint span{font-size:17px;color:var(--muted)}
+  .hint.hide{opacity:0;pointer-events:none}
+
+  @media print{
+    @page{size:1280px 720px;margin:0}
+    html,body{background:#fff;overflow:visible;height:auto}
+    .stage{position:static;display:block}
+    .deck{transform:none !important;height:auto}
+    .slide{position:relative;opacity:1 !important;visibility:visible !important;transform:none !important;width:1280px;height:720px;page-break-after:always;break-after:page}
+    .slide > *,.slide .b,.slide .f,.slide .ring{animation:none !important}
+    .ctrl,.progress,.hint{display:none}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></symbol>
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M6 17v-5M11 17V8M16 17v-8M21 6l-5 3-5-4-6 4"/></symbol>
+  <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M5 21h14M4 7h16"/><path d="M7 7l-3 7h6zM17 7l-3 7h6z"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14c2.6 0 4.5 2 4.5 5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+</svg>
+
+<div class="stage" id="stage">
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide title">
+  <h1>Даатгалын компани болон тэтгэврийн сангийн үйл ажиллагаа</h1>
+  <div class="sub">БНХАУ-ын жишээн дээр</div>
+  <div class="meta">
+    <span>Хичээл:</span><span>Хувь хүний санхүү</span>
+    <span>Хичээлийн код:</span><span>IFIN123</span>
+    <span>Гүйцэтгэсэн:</span><span>………………………………</span>
+    <span>Шалгасан багш:</span><span>………………………………</span>
+    <span>Огноо:</span><span>………………………………</span>
+  </div>
+  <svg class="shield" viewBox="0 0 24 24" style="stroke:#fff;fill:rgba(255,255,255,.12);stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none"/></svg>
+  <svg class="skyline" viewBox="0 0 1280 210" preserveAspectRatio="none">
+    <g fill="rgba(255,255,255,.14)">
+      <rect x="40" y="120" width="60" height="90"/><rect x="110" y="90" width="44" height="120"/><rect x="165" y="130" width="70" height="80"/>
+      <rect x="250" y="70" width="50" height="140"/><rect x="310" y="110" width="80" height="100"/><rect x="560" y="100" width="70" height="110"/>
+      <rect x="760" y="80" width="56" height="130"/><rect x="900" y="120" width="90" height="90"/><rect x="1090" y="95" width="60" height="115"/><rect x="1160" y="130" width="90" height="80"/>
+    </g>
+    <g fill="rgba(255,255,255,.26)">
+      <!-- pagoda -->
+      <path d="M440 210v-40h-14l20-14h-10l16-12h-8l14-12 14 12h-8l16 12h-10l20 14h-14v40z"/>
+      <!-- TV tower -->
+      <rect x="668" y="20" width="4" height="190"/><circle cx="670" cy="70" r="16"/><circle cx="670" cy="140" r="22"/><rect x="652" y="160" width="36" height="50"/>
+      <!-- tall towers -->
+      <path d="M840 210V40l18-20 18 20v170z"/><rect x="1000" y="60" width="44" height="150"/><path d="M1000 60l22-24 22 24z"/>
+      <rect x="200" y="150" width="40" height="60"/><rect x="520" y="140" width="30" height="70"/>
+    </g>
+    <rect x="0" y="200" width="1280" height="10" fill="rgba(255,255,255,.3)"/>
+  </svg>
+  <div class="num">1</div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Судалгааны зорилго</div>
+  <h2>Зорилго ба зорилтууд</h2>
+  <div class="goal"><b>Зорилго:</b> БНХАУ-ын даатгалын зах зээл болон тэтгэврийн тогтолцоог судалж, Монгол Улстай харьцуулах.</div>
+  <div class="tasks">
+    <div class="task"><div class="ibox"><svg class="ico"><use href="#i-book"/></svg></div><i>ЗОРИЛТ 1</i>Даатгал, тэтгэврийн үндсэн ойлголтыг судлах</div>
+    <div class="task"><div class="ibox"><svg class="ico"><use href="#i-chart"/></svg></div><i>ЗОРИЛТ 2</i>БНХАУ-ын даатгалын зах зээлийн хөгжлийг шинжлэх</div>
+    <div class="task"><div class="ibox"><svg class="ico"><use href="#i-coins"/></svg></div><i>ЗОРИЛТ 3</i>Тэтгэврийн санхүүжилт болон хамрагдалтыг судлах</div>
+    <div class="task"><div class="ibox"><svg class="ico"><use href="#i-scale"/></svg></div><i>ЗОРИЛТ 4</i>Монгол Улстай харьцуулан дүгнэлт гаргах</div>
+  </div>
+  <div class="num">2</div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Үндсэн ойлголт</div>
+  <h2>Даатгал гэж юу вэ?</h2>
+  <div class="def">Иргэн, байгууллагаас <b>хураамж</b> төвлөрүүлж, гэрээнд заасан эрсдэл тохиолдвол <b>нөхөн төлбөр</b> олгох замаар эрсдэлийг хуваарилах үйл ажиллагаа.</div>
+  <p style="font-weight:600;margin-bottom:12px">Даатгалын төрөл</p>
+  <div class="types">
+    <div class="type"><div class="ibox"><svg class="ico"><use href="#i-person"/></svg></div><h3>Амьдралын даатгал</h3><p>Хүний амьдралын хугацаатай холбоотой эрсдэл</p></div>
+    <div class="type"><div class="ibox"><svg class="ico"><use href="#i-house"/></svg></div><h3>Амьдралын бус даатгал</h3><p>Эд хөрөнгө, автомашин, хариуцлага зэрэг эрсдэл</p></div>
+    <div class="type"><div class="ibox"><svg class="ico"><use href="#i-shield"/></svg></div><h3>Давхар даатгал</h3><p>Даатгагч өөрийн хүлээсэн эрсдэлийн хэсгийг өөр даатгагчид шилжүүлэх</p></div>
+  </div>
+  <div class="num">3</div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">БНХАУ</div>
+  <h2>БНХАУ-ын даатгалын зах зээл</h2>
+  <div class="reg">
+    <div class="ibox"><svg class="ico"><use href="#i-bank"/></svg></div>
+    <div><small>Зохицуулагч байгууллага</small><span>Үндэсний санхүүгийн зохицуулах байгууллага — <b>NFRA</b></span></div>
+  </div>
+  <p style="font-weight:600;margin-bottom:12px">Томоохон даатгалын компаниуд</p>
+  <div class="cos">
+    <div class="co"><div class="badge">CL</div><div>China Life</div></div>
+    <div class="co"><div class="badge">PA</div><div>Ping An</div></div>
+    <div class="co"><div class="badge">PICC</div><div>PICC</div></div>
+    <div class="co"><div class="badge">CPIC</div><div>China Pacific Insurance</div></div>
+  </div>
+  <div class="prods">
+    <span class="l">Гол бүтээгдэхүүн:</span>
+    <span class="chip">Амьдралын</span><span class="chip">Эрүүл мэндийн</span><span class="chip">Ослын</span><span class="chip">Эд хөрөнгийн</span>
+  </div>
+  <div class="num">4</div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">БНХАУ</div>
+  <h2>БНХАУ-ын даатгалын хураамж</h2>
+  <div class="cols" style="grid-template-columns:2.1fr 1fr">
+    <div>
+      <p class="note" style="margin-bottom:12px">Анхдагч даатгалын хураамж, тэрбум юань</p>
+      <div class="chart">
+        <div class="bar"><div class="v">4,525.7</div><div class="b" style="height:69.9%"></div></div>
+        <div class="bar"><div class="v">4,490.0</div><div class="b" style="height:69.4%"></div></div>
+        <div class="bar"><div class="v">4,695.7</div><div class="b" style="height:72.5%"></div></div>
+        <div class="bar"><div class="v">5,124.7</div><div class="b" style="height:79.2%"></div></div>
+        <div class="bar last"><div class="v">5,696.3</div><div class="b" style="height:88%"></div></div>
+      </div>
+      <div class="years"><div>2020</div><div>2021</div><div>2022</div><div>2023</div><div>2024</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:center">
+      <div class="big">+5.7%</div>
+      <p style="margin-top:12px;font-size:20px">2024 онд анхдагч даатгалын хураамж <b>5.7%-иар өссөн</b> (албан ёсны харьцуулсан суурь).</p>
+      <p class="note" style="margin-top:14px">Хэвлэгдсэн жилийн дүнг шууд хувааж бодсон өсөлт болон албан ёсны харьцуулсан суурийн өсөлт ялгаатай.</p>
+    </div>
+  </div>
+  <div class="src">Эх сурвалж: БНХАУ-ын Үндэсний статистикийн товчоо.</div>
+  <div class="num">5</div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Монгол Улс</div>
+  <h2>Монголын даатгалын хураамжийн өсөлт</h2>
+  <div class="cols" style="grid-template-columns:2.1fr 1fr">
+    <div>
+      <p class="note" style="margin-bottom:12px">Анхдагч даатгалын хураамж, тэрбум төгрөг</p>
+      <div class="chart">
+        <div class="bar"><div class="v">201.5</div><div class="b" style="height:35.3%"></div></div>
+        <div class="bar"><div class="v">243.3</div><div class="b" style="height:42.6%"></div></div>
+        <div class="bar"><div class="v">300.7</div><div class="b" style="height:52.6%"></div></div>
+        <div class="bar"><div class="v">392.0</div><div class="b" style="height:68.6%"></div></div>
+        <div class="bar last"><div class="v">502.9</div><div class="b" style="height:88%"></div></div>
+      </div>
+      <div class="years"><div>2020</div><div>2021</div><div>2022</div><div>2023</div><div>2024</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:center">
+      <div class="big">+149.6%</div>
+      <p style="margin-top:12px;font-size:20px"><b>2020–2024 онд</b> 149.6%-иар өссөн.</p>
+      <p class="note" style="margin-top:14px">Энэ нь инфляцын нөлөөг хасаагүй нэрлэсэн өсөлт юм.</p>
+    </div>
+  </div>
+  <div class="src">Эх сурвалж: Санхүүгийн зохицуулах хороо, Financial Market Review 2024.</div>
+  <div class="num">6</div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">2024 оны үзүүлэлт</div>
+  <h2>БНХАУ ба Монголын даатгалын харьцуулалт</h2>
+  <div class="cols" style="grid-template-columns:1.4fr 1fr;gap:32px">
+    <div>
+      <table>
+        <tr><th>Үзүүлэлт</th><th class="r">БНХАУ</th><th class="r">Монгол</th></tr>
+        <tr><td>Даатгалын нэвтрэлт</td><td class="r"><b>4.22%</b></td><td class="r"><b>0.64%</b></td></tr>
+        <tr><td>Даатгалын нягтрал</td><td class="r">4,045 юань</td><td class="r">142,736 ₮</td></tr>
+        <tr><td>Амьдралын даатгалын эзлэх хувь</td><td class="r">56.0%</td><td class="r">0.9%</td></tr>
+      </table>
+      <p class="formula" style="margin-top:14px"><b>Даатгалын нэвтрэлт</b> = Хураамж / ДНБ × 100%<br><b>Даатгалын нягтрал</b> = Хураамж / Хүн ам</p>
+      <p class="note" style="margin-top:10px">Тайлбар: Амьдралын даатгалын ангилал хоёр улсад ялгаатай. Нягтралыг өөр валютаар илэрхийлсэн тул шууд эрэмбэлэхгүй.</p>
+    </div>
+    <div class="card">
+      <h3>Даатгалын нэвтрэлт, %</h3>
+      <div class="vbars">
+        <div class="vb"><div class="v">4.22%</div><div class="b" style="height:82%;background:var(--accent)"></div></div>
+        <div class="vb"><div class="v">0.64%</div><div class="b" style="height:12.4%;background:var(--accent2)"></div></div>
+      </div>
+      <div class="vlab"><div>БНХАУ</div><div>Монгол</div></div>
+    </div>
+  </div>
+  <div class="num">7</div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">БНХАУ</div>
+  <h2>БНХАУ-ын тэтгэврийн тогтолцоо</h2>
+  <div class="pwrap">
+    <div>
+      <div class="roof">Тэтгэврийн үндсэн хэсгүүд</div>
+      <div class="pillars">
+        <div class="pillar"><div class="n">1</div><h3>Суурь тэтгэвэр</h3><p>Ажиллагчид болон хот, хөдөөгийн оршин суугчдын схем.</p></div>
+        <div class="pillar"><div class="n">2</div><h3>Байгууллагын анюитет</h3><p>Ажил олгогчтой холбоотой нэмэлт тэтгэврийн хуримтлал.</p></div>
+        <div class="pillar"><div class="n">3</div><h3>Хувийн тэтгэвэр</h3><p>Хувь хүний сайн дурын нэмэлт хуримтлал.</p></div>
+      </div>
+      <div class="base"></div>
+    </div>
+    <div class="nssf">
+      <div class="ibox" style="background:#fff"><svg class="ico"><use href="#i-bank"/></svg></div>
+      <h3>NSSF</h3>
+      <p>Ирээдүйн нийгмийн хамгааллын хэрэгцээнд зориулсан үндэсний нөөц сан.</p>
+    </div>
+  </div>
+  <div class="warn"><b>Анхаарах нь:</b> NSSF-ийг суурь тэтгэврийн өдөр тутмын сан болон байгууллагын анюитеттай адилтгахгүй.</div>
+  <div class="num">8</div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">2024 он</div>
+  <h2>Тэтгэврийн санхүүжилт ба хамрагдалт</h2>
+  <div class="cols" style="grid-template-columns:1.25fr 1fr">
+    <div class="card">
+      <h3>БНХАУ</h3>
+      <div class="stat"><div class="k">1,072.79 сая хүн</div><div class="d">суурь хоёр схемийн бүртгэлтэй оролцогч</div></div>
+      <p class="note" style="margin:6px 0 4px">Ажиллагчдын суурь сан, их наяд юань (ойролцоогоор)</p>
+      <div class="hb" style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:12px;font-size:18px"><span style="width:80px">Орлого</span><div style="flex:1;height:34px;background:var(--soft);border-radius:6px"><div class="f" style="width:95%;height:100%;background:var(--accent2);border-radius:6px"></div></div><b>≈ 7.5</b></div>
+        <div style="display:flex;align-items:center;gap:12px;font-size:18px"><span style="width:80px">Зарлага</span><div style="flex:1;height:34px;background:var(--soft);border-radius:6px"><div class="f" style="width:86.1%;height:100%;background:var(--accent);border-radius:6px"></div></div><b>≈ 6.8</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Монгол Улс</h3>
+      <div class="stat"><div class="k">531.8 мянга</div><div class="d">тэтгэврийн сангаас тэтгэвэр авсан хүн</div></div>
+      <div class="stat"><div class="k">4.7 их наяд ₮</div><div class="d">нийт тэтгэврийн олголт</div></div>
+    </div>
+  </div>
+  <p class="note" style="margin-top:16px">Тайлбар: Хятадын бүртгэлтэй оролцогч болон Монголын тэтгэвэр авагчийн тооны хамрах хүрээ өөр тул шууд харьцуулахгүй.</p>
+  <div class="num">9</div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">БНХАУ, 2024 он</div>
+  <h2>Хүн амын насжилт</h2>
+  <div class="age">
+    <div class="donut">
+      <svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#eaf4fc" stroke-width="18"/><circle class="ring" cx="80" cy="80" r="70" fill="none" stroke="#2b8fd6" stroke-width="18" stroke-linecap="round" stroke-dasharray="96.8 440" stroke-dashoffset="0"/></svg>
+      <div class="c"><b>22.0%</b><span>60+ насныхны<br>эзлэх хувь</span></div>
+    </div>
+    <div>
+      <div class="agestats">
+        <div class="card"><div class="k">310.31 сая</div><div class="d">60 ба түүнээс дээш настай хүн</div></div>
+        <div class="card"><div class="k">220.23 сая</div><div class="d">65 ба түүнээс дээш настай хүн</div></div>
+      </div>
+      <h3 style="margin-top:22px;margin-bottom:0">Тэтгэврийн насны өөрчлөлт</h3>
+      <div class="tl">
+        <div><b>2025 он</b><span>Өөрчлөлт эхэлсэн</span></div>
+        <div><b>Үе шаттай</b><span>Тэтгэврийн нас нэмэгдэнэ</span></div>
+        <div><b>15 жил</b><span>Шилжилтийн хугацаа</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="src">Эх сурвалж: БНХАУ-ын Үндэсний статистикийн товчоо; тэтгэврийн насны өөрчлөлтийн шийдвэр.</div>
+  <div class="num">10</div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Дүгнэлт</div>
+  <h2>Дүгнэлт</h2>
+  <div class="concl">
+    <div class="card"><div class="ibox"><svg class="ico"><use href="#i-chart"/></svg></div><p>2024 онд Хятадын даатгалын нэвтрэлт Монголынхоос <b>өндөр</b> байв.</p></div>
+    <div class="card"><div class="ibox"><svg class="ico"><use href="#i-person"/></svg></div><p>Хятадын даатгалын зах зээлд <b>амьдралын даатгал</b> томоохон байр суурь эзэлж байна.</p></div>
+    <div class="card"><div class="ibox"><svg class="ico"><use href="#i-users"/></svg></div><p><b>Хүн амын насжилт</b> тэтгэврийн урт хугацааны санхүүжилтэд нөлөөлнө.</p></div>
+    <div class="card"><div class="ibox"><svg class="ico"><use href="#i-search"/></svg></div><p>Монголд даатгалын бүтээгдэхүүний хэрэгцээг судлах, тэтгэврийн сангийн мэдээллийг <b>илүү нарийвчлан тайлагнах</b> боломжтой.</p></div>
+  </div>
+  <div class="limit"><b>Судалгааны хязгаарлалт:</b> Улс бүрийн ангилал, хамрах хүрээ өөр учраас зарим үзүүлэлтийг шууд харьцуулах боломжгүй.</div>
+  <div class="num">11</div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Ном зүй</div>
+  <h2>Ашигласан эх сурвалж</h2>
+  <ol class="refs">
+    <li>National Bureau of Statistics of China — 2020–2024 оны статистикийн мэдээ</li>
+    <li>Санхүүгийн зохицуулах хороо — Financial Market Review 2024</li>
+    <li>Үндэсний статистикийн хороо — Монгол Улсын статистикийн эмхэтгэл 2024</li>
+    <li>National Council for Social Security Fund — 2024 оны жилийн тайлан</li>
+    <li>Ministry of Human Resources and Social Security — тэтгэврийн статистик</li>
+  </ol>
+  <div class="thanks">Анхаарал тавьсанд баярлалаа.</div>
+  <div class="num">12</div>
+</section>
+
+</div>
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="hint" id="hint"><div><b>Эхлүүлэх</b><span>Дарахад бүтэн дэлгэцээр нээгдэнэ · ← → товчоор шилжинэ</span></div></div>
+
+<div class="ctrl">
+  <button onclick="go(-1)">◀</button>
+  <button onclick="go(1)">▶</button>
+  <button onclick="fs()">Бүтэн дэлгэц (F)</button>
+  <button onclick="window.print()">PDF хадгалах</button>
+</div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=Math.max(0,Math.min(slides.length-1,(parseInt(location.hash.slice(1))||1)-1));
+  const deck=document.getElementById('deck'),hint=document.getElementById('hint'),bar=document.getElementById('progress');
+  function show(){
+    slides.forEach((s,k)=>{s.classList.toggle('active',k===i);s.classList.toggle('past',k<i)});
+    history.replaceState(null,'','#'+(i+1));
+    bar.style.width=((i+1)/slides.length*100)+'%';
+    fit();
+  }
+  function go(d){const n=Math.max(0,Math.min(slides.length-1,i+d));if(n!==i){i=n;show()}}
+  function fit(){
+    const s=Math.min(innerWidth/1280,innerHeight/720)*0.96;
+    deck.style.transform=`scale(${s})`;
+  }
+  function fs(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}
+  function start(){
+    if(hint.classList.contains('hide'))return false;
+    hint.classList.add('hide');
+    if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});
+    return true;
+  }
+  hint.addEventListener('click',e=>{e.stopPropagation();start()});
+  let mt;addEventListener('mousemove',()=>{document.body.classList.add('mouse');clearTimeout(mt);mt=setTimeout(()=>document.body.classList.remove('mouse'),1500)});
+  addEventListener('resize',fit);
+  addEventListener('keydown',e=>{
+    if(start()&&e.key!=='f'&&e.key!=='F'){e.preventDefault();return}
+    if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();go(1)}
+    else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();go(-1)}
+    else if(e.key==='Home'){i=0;show()}
+    else if(e.key==='End'){i=slides.length-1;show()}
+    else if(e.key==='f'||e.key==='F'){fs()}
+  });
+  document.getElementById('stage').addEventListener('click',e=>{if(!start())go(e.clientX>innerWidth/2?1:-1)});
+  show();
+</script>
+</body>
+</html>
